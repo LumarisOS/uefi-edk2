@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+targets=(x86_64 aarch64 riscv64 loongarch64)
+case "${1:-}" in
+    all) ;;
+    x86_64|aarch64|riscv64|loongarch64) targets=("$1") ;;
+    *) echo "Usage: $0 {all|x86_64|aarch64|riscv64|loongarch64}" >&2; exit 2 ;;
+esac
+if (( $# != 1 )); then
+    echo "Select exactly one architecture or all" >&2
+    exit 2
+fi
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+jobs=${JOBS:-$(getconf _NPROCESSORS_ONLN)}
+if [[ ! $jobs =~ ^[1-9][0-9]*$ ]]; then
+    echo "JOBS must be a positive integer" >&2
+    exit 2
+fi
+
+export GCC_AARCH64_PREFIX=${GCC_AARCH64_PREFIX:-aarch64-linux-gnu-}
+export GCC_RISCV64_PREFIX=${GCC_RISCV64_PREFIX:-riscv64-linux-gnu-}
+export GCC_LOONGARCH64_PREFIX=${GCC_LOONGARCH64_PREFIX:-loongarch64-linux-gnu-}
+
+make -C BaseTools -j "$jobs"
+export WORKSPACE=$PWD
+export EDK_TOOLS_PATH=$PWD/BaseTools
+export CONF_PATH=$PWD/Build/LumarisQemu/Conf
+mkdir -p -- "$CONF_PATH"
+source edksetup.sh --reconfig
+
+install_flash() {
+    local source=$1 destination=$2 size=$3
+    if (( size > 0 )) && (( $(wc -c < "$source") > size )); then
+        echo "Firmware exceeds the QEMU flash size: $source" >&2
+        return 1
+    fi
+    cp -- "$source" "$destination.tmp"
+    if (( size > 0 )); then
+        truncate -s "$size" -- "$destination.tmp"
+    fi
+    mv -- "$destination.tmp" "$destination"
+}
+
+for target in "${targets[@]}"; do
+    flash_size=0
+    case "$target" in
+        x86_64)
+            arch=X64
+            platform=OvmfPkg/OvmfPkgX64.dsc
+            output=OvmfX64 code=OVMF_CODE vars=OVMF_VARS
+            ;;
+        aarch64)
+            arch=AARCH64
+            platform=ArmVirtPkg/ArmVirtQemu.dsc
+            output=ArmVirtQemu-AArch64 code=QEMU_EFI vars=QEMU_VARS
+            flash_size=$((64 * 1024 * 1024))
+            ;;
+        riscv64)
+            arch=RISCV64
+            platform=OvmfPkg/RiscVVirt/RiscVVirtQemu.dsc
+            output=RiscVVirtQemu code=RISCV_VIRT_CODE vars=RISCV_VIRT_VARS
+            flash_size=$((32 * 1024 * 1024))
+            ;;
+        loongarch64)
+            arch=LOONGARCH64
+            platform=OvmfPkg/LoongArchVirt/LoongArchVirtQemu.dsc
+            output=LoongArchVirtQemu code=QEMU_EFI vars=QEMU_VARS
+            flash_size=$((16 * 1024 * 1024))
+            ;;
+    esac
+    "$EDK_TOOLS_PATH/BinWrappers/PosixLike/build" -n "$jobs" -a "$arch" \
+        -p "$platform" -b RELEASE -t GCC -D LUMARIS_QEMU=TRUE
+
+    destination="Build/LumarisQemu/$target"
+    mkdir -p -- "$destination"
+    install_flash "Build/$output/RELEASE_GCC/FV/$code.fd" "$destination/code.fd" "$flash_size"
+    install_flash "Build/$output/RELEASE_GCC/FV/$vars.fd" "$destination/vars.fd" "$flash_size"
+    printf 'Lumaris %s QEMU firmware: %s/%s\n' "$target" "$PWD" "$destination"
+done
