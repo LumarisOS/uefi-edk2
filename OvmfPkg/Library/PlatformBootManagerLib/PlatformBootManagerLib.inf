@@ -59,6 +59,9 @@
   QemuFwCfgSimpleParserLib
   PlatformBootManagerCommonLib
 
+[FixedPcd]
+  gUefiOvmfPkgTokenSpaceGuid.PcdLumarisBootBanner
+
 [Pcd]
   gUefiOvmfPkgTokenSpaceGuid.PcdEmuVariableEvent
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfFlashVariablesEnable

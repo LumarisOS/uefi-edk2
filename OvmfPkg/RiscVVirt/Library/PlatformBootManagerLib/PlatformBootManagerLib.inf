@@ -52,6 +52,8 @@
   UefiRuntimeServicesTableLib
 
 [FixedPcd]
+  gUefiOvmfPkgTokenSpaceGuid.PcdLumarisBootBanner
+  gUefiOvmfPkgTokenSpaceGuid.PcdTerminalTypeGuidBuffer
   gEfiMdePkgTokenSpaceGuid.PcdUartDefaultBaudRate
   gEfiMdePkgTokenSpaceGuid.PcdUartDefaultDataBits
   gEfiMdePkgTokenSpaceGuid.PcdUartDefaultParity

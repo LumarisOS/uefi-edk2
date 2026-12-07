@@ -378,6 +378,10 @@
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfFdBaseAddress                      | $(FW_BASE_ADDRESS)
 
   gEfiMdeModulePkgTokenSpaceGuid.PcdStatusCodeMemorySize               | 1
+!ifdef LUMARIS_QEMU
+  gEfiMdeModulePkgTokenSpaceGuid.PcdStatusCodeUseMemory                | TRUE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdStatusCodeUseSerial                | FALSE
+!endif
   gEfiMdeModulePkgTokenSpaceGuid.PcdResetOnMemoryTypeInformationChange | FALSE
   gEfiMdePkgTokenSpaceGuid.PcdMaximumGuidedExtractHandler              | 0x10
   gEfiMdeModulePkgTokenSpaceGuid.PcdMaxVariableSize                    | 0x2000
@@ -460,12 +464,14 @@
 
   ## Default Terminal Type
   ## 0-PCANSI, 1-VT100, 2-VT100+, 3-UTF8, 4-TTYTERM
+!ifndef LUMARIS_QEMU
 !if $(TTY_TERMINAL) == TRUE
   gEfiMdePkgTokenSpaceGuid.PcdDefaultTerminalType                      | 4
   # Set terminal type to TtyTerm, the value encoded is EFI_TTY_TERM_GUID
   gUefiOvmfPkgTokenSpaceGuid.PcdTerminalTypeGuidBuffer                 | {0x80, 0x6d, 0x91, 0x7d, 0xb1, 0x5b, 0x8c, 0x45, 0xa4, 0x8f, 0xe2, 0x5f, 0xdd, 0x51, 0xef, 0x94}
 !else
   gEfiMdePkgTokenSpaceGuid.PcdDefaultTerminalType                      | 1
+!endif
 !endif
 
 ################################################################################
@@ -482,8 +488,10 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingBase64     | 0
   gEfiMdeModulePkgTokenSpaceGuid.PcdEmuVariableNvStoreReserved         | 0
   gEfiMdeModulePkgTokenSpaceGuid.PcdPciDisableBusEnumeration           | FALSE
+!ifndef LUMARIS_QEMU
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoHorizontalResolution          | 800
   gEfiMdeModulePkgTokenSpaceGuid.PcdVideoVerticalResolution            | 600
+!endif
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut                      | 3
 
   # Set video resolution for text setup.
@@ -530,6 +538,10 @@
   # make this PCD patchable instead of dynamic when TPM support is not enabled
   # this permits setting the PCD in unreachable code without pulling in dynamic PCD support
   gEfiSecurityPkgTokenSpaceGuid.PcdTpmBaseAddress|0x0
+!endif
+
+!ifdef LUMARIS_QEMU
+!include OvmfPkg/LumarisConsole.dsc.inc
 !endif
 
 [Components]

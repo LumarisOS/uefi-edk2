@@ -840,7 +840,11 @@ PlatformBootManagerBeforeConsole (
   //
   // Add the hardcoded serial console device path to ConIn, ConOut, ErrOut.
   //
-  CopyGuid (&mSerialConsole.TermType.Guid, &gEfiTtyTermGuid);
+  if (*(CONST CHAR16 *)FixedPcdGetPtr (PcdLumarisBootBanner) != L'\0') {
+    CopyGuid (&mSerialConsole.TermType.Guid, FixedPcdGetPtr (PcdTerminalTypeGuidBuffer));
+  } else {
+    CopyGuid (&mSerialConsole.TermType.Guid, &gEfiTtyTermGuid);
+  }
 
   EfiBootManagerUpdateConsoleVariable (
     ConIn,
@@ -923,20 +927,23 @@ PlatformBootManagerAfterConsole (
   RETURN_STATUS  Status;
   UINTN          FirmwareVerLength;
 
-  FirmwareVerLength = StrLen (PcdGetPtr (PcdFirmwareVersionString));
+  if (*(CONST CHAR16 *)FixedPcdGetPtr (PcdLumarisBootBanner) != L'\0') {
+    Print (L"%s\n", FixedPcdGetPtr (PcdLumarisBootBanner));
+  }
+
   //
   // Show the splash screen.
   //
   BootLogoEnableLogo ();
 
-  if (FirmwareVerLength > 0) {
-    Print (
-      VERSION_STRING_PREFIX L"%s\n",
-      PcdGetPtr (PcdFirmwareVersionString)
-      );
-  }
+  if (*(CONST CHAR16 *)FixedPcdGetPtr (PcdLumarisBootBanner) == L'\0') {
+    FirmwareVerLength = StrLen (PcdGetPtr (PcdFirmwareVersionString));
+    if (FirmwareVerLength > 0) {
+      Print (VERSION_STRING_PREFIX L"%s\n", PcdGetPtr (PcdFirmwareVersionString));
+    }
 
-  Print (L"Press ESCAPE within %u seconds for boot options ", PcdGet16 (PcdPlatformBootTimeOut));
+    Print (L"Press ESCAPE within %u seconds for boot options ", PcdGet16 (PcdPlatformBootTimeOut));
+  }
   //
   // Process QEMU's -kernel command line option. The kernel booted this way
   // will receive ACPI tables: in PlatformBootManagerBeforeConsole(), we

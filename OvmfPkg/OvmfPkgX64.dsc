@@ -729,7 +729,11 @@
   gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64Base|0x0
   gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64Size|0x800000000
 
+!ifdef LUMARIS_QEMU
+  gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|3
+!else
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|0
+!endif
 
   # Set video resolution for text setup.
   gEfiMdeModulePkgTokenSpaceGuid.PcdSetupVideoHorizontalResolution|640
@@ -768,7 +772,9 @@
   gEfiSecurityPkgTokenSpaceGuid.PcdOptionRomImageVerificationPolicy|0x00
 
 !include OvmfPkg/Include/Dsc/OvmfTpmPcds.dsc.inc
+!ifndef LUMARIS_QEMU
 !include OvmfPkg/Include/Dsc/OvmfDisplayPcds.dsc.inc
+!endif
 
 !include NetworkPkg/NetworkDynamicPcds.dsc.inc
 
@@ -783,6 +789,10 @@
 # Components Section - list of all EDK II Modules needed by this Platform.
 #
 ################################################################################
+!ifdef LUMARIS_QEMU
+!include OvmfPkg/LumarisConsole.dsc.inc
+!endif
+
 [Components]
   OvmfPkg/ResetVector/ResetVector.inf
 

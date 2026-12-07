@@ -982,6 +982,10 @@ PlatformBootManagerAfterConsole (
   BOOLEAN        Uninstall;
   BOOLEAN        ShellEnabled;
 
+  if (*(CONST CHAR16 *)FixedPcdGetPtr (PcdLumarisBootBanner) != L'\0') {
+    Print (L"%s\n", FixedPcdGetPtr (PcdLumarisBootBanner));
+  }
+
   //
   // Show the splash screen.
   //

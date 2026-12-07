@@ -1645,6 +1645,10 @@ PlatformBootManagerAfterConsole (
   //
   ASSERT (BootMode == BOOT_WITH_FULL_CONFIGURATION);
 
+  if (*(CONST CHAR16 *)FixedPcdGetPtr (PcdLumarisBootBanner) != L'\0') {
+    Print (L"%s\n", FixedPcdGetPtr (PcdLumarisBootBanner));
+  }
+
   //
   // Logo show
   //
